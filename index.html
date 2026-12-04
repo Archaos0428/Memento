@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Noel &amp; Ellona · Photo Frame Keepsake</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&display=swap">
+<style>
+:root{--bg:#faf6ee;--ink:#3a3123;--gold:#a8863a;--card:#fff;--mut:#7a6e5a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1813;--ink:#f1e9d8;--gold:#d3ae5a;--card:#26221a;--mut:#b5a88f;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Cormorant Garamond",Georgia,"Times New Roman",serif;padding:20px 14px 40px;text-align:center}
+h1{font-weight:600;letter-spacing:.18em;font-size:1.5rem;margin:6px 0 4px;text-transform:uppercase}
+p.sub{margin:0 auto 16px;color:var(--mut);font-size:1.1rem;max-width:34rem}
+.wrap{max-width:760px;margin:0 auto}
+.card{background:var(--card);padding:8px;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.14)}
+canvas{width:100%;height:auto;display:block;border-radius:3px}
+canvas.live{touch-action:none;cursor:grab}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:16px}
+button,label.btn{font:inherit;font-weight:600;letter-spacing:.08em;background:var(--gold);color:#fff;border:0;border-radius:999px;padding:12px 22px;cursor:pointer;font-size:1.05rem}
+button.ghost{background:transparent;color:var(--gold);border:1.5px solid var(--gold)}
+button:disabled{opacity:.4;cursor:default}
+input[type=file]{display:none}
+.zoom{display:flex;gap:10px;align-items:center;width:100%;max-width:380px;color:var(--mut)}
+.zoom input{flex:1;accent-color:var(--gold)}
+#msg{min-height:1.4em;color:var(--mut);margin-top:12px;font-size:1.05rem}
+#result{display:none;margin-top:18px}
+#result img{width:100%;max-width:760px;border-radius:4px;box-shadow:0 6px 24px rgba(0,0,0,.14)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Noel &amp; Ellona</h1>
+  <p class="sub">Add your photo, slide it into place, and keep a framed memory of December 17, 2026.</p>
+  <div class="card"><canvas id="c" width="1800" height="1215"></canvas></div>
+  <div class="row">
+    <label class="btn" for="f">Choose photo</label>
+    <input id="f" type="file" accept="image/*">
+    <button id="reset" class="ghost" disabled>Reset</button>
+  </div>
+  <div class="row"><div class="zoom"><span>Zoom</span><input id="z" type="range" min="1" max="3" step="0.01" value="1" disabled></div></div>
+  <div class="row"><button id="save" disabled>Save keepsake</button></div>
+  <div id="msg">Drag the photo to reposition it.</div>
+  <div id="result"><p class="sub">Press and hold the picture to save it to your photos.</p><img id="out" alt="Your framed keepsake"></div>
+</div>
+<script>
+const W=1800,H=1215,PX=178,PY=78,PW=1453,PH=931,GOLD='#a8863a';
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+let img=null,zoom=1,ox=0,oy=0;
+const stk=new Image();stk.onload=()=>draw();stk.src='sticker.png';
+
+function leaf(x,y,a,len){ctx.save();ctx.translate(x,y);ctx.rotate(a);const w=len*.28;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(len/2,-w,len,0);ctx.quadraticCurveTo(len/2,w,0,0);ctx.fillStyle='rgba(255,255,255,.55)';ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(len*.9,0);ctx.lineWidth=1.5;ctx.stroke();ctx.restore()}
+function flower(x,y,r){ctx.save();ctx.translate(x,y);ctx.lineWidth=2.5;for(let i=0;i<6;i++){ctx.save();ctx.rotate(i*Math.PI/3);ctx.beginPath();ctx.ellipse(r*.62,0,r*.42,r*.26,0,0,7);ctx.fillStyle='rgba(255,255,255,.8)';ctx.fill();ctx.stroke();ctx.restore()}ctx.beginPath();ctx.arc(0,0,r*.2,0,7);ctx.stroke();ctx.restore()}
+function star(x,y,r){ctx.save();ctx.translate(x,y);ctx.beginPath();for(let i=0;i<4;i++){const a=i*Math.PI/2;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);const b=a+Math.PI/4;ctx.lineTo(Math.cos(b)*r*.2,Math.sin(b)*r*.2)}ctx.closePath();ctx.fillStyle=GOLD;ctx.fill();ctx.restore()}
+function ornament(){
+  const p=[[1330,64],[1410,82],[1490,62],[1570,80],[1625,112],[1650,175],[1634,245],[1654,315],[1640,380],[1626,440]];
+  const fl={5:30,7:34,9:30};
+  ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(1262,70);p.forEach(q=>ctx.lineTo(q[0],q[1]));ctx.stroke();
+  p.forEach((q,i)=>{
+    const n=p[Math.min(i+1,p.length-1)],m=p[Math.max(i-1,0)];
+    const a=Math.atan2(n[1]-m[1],n[0]-m[0]);
+    ctx.lineWidth=2.5;
+    if(fl[i]){flower(q[0],q[1],fl[i]);}
+    else{leaf(q[0],q[1],a-.8,70);leaf(q[0],q[1],a+.8,70)}
+  });
+  leaf(1290,68,-.6,60);leaf(1290,68,.6,60);
+}
+function badge(cx,cy,r){
+  ctx.save();ctx.translate(cx,cy);ctx.lineWidth=3;
+  ctx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4+Math.PI/8;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();
+  ctx.fillStyle='#f8efdc';ctx.fill();ctx.stroke();
+  ctx.fillStyle=GOLD;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.font='italic 600 60px "Brush Script MT","Segoe Script","Snell Roundhand",cursive';ctx.fillText('n\u2661e',0,-4);
+  ctx.font='600 15px "Cormorant Garamond",serif';ctx.letterSpacing='3px';ctx.fillText('12 \u00b7 17 \u00b7 26',0,44);
+  ctx.restore();
+  ctx.lineWidth=2.5;leaf(cx-r-6,cy+40,Math.PI+.6,55);leaf(cx+r+6,cy+40,-.6,55);leaf(cx-r+10,cy-52,Math.PI-.9,48);leaf(cx+r-10,cy-52,-.3,48);
+}
+function frame(){
+  ctx.strokeStyle=GOLD;ctx.fillStyle=GOLD;ctx.lineCap='round';ctx.lineWidth=5;
+  const line=(a,b,c,d)=>{ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke()};
+  line(PX,PY,1250,PY);line(PX,PY,PX,660);line(PX+PW,440,PX+PW,PY+PH);line(552,PY+PH,PX+PW,PY+PH);
+  star(1262,PY,40);star(540,PY+PH,40);
+  ctx.save();ctx.strokeStyle=GOLD;ornament();ctx.restore();
+  ctx.save();ctx.translate(W,1087);ctx.rotate(Math.PI);ctx.strokeStyle=GOLD;ornament();ctx.restore();
+  ctx.fillStyle='#2b2418';ctx.textBaseline='alphabetic';
+  const F='"Cormorant Garamond","Times New Roman",serif';
+  ctx.textAlign='left';ctx.font='600 30px '+F;ctx.letterSpacing='7px';ctx.fillText('HE HAS MADE EVERYTHING BEAUTIFUL IN ITS TIME',PX,58);
+  ctx.save();ctx.translate(152,PY+300);ctx.rotate(-Math.PI/2);ctx.font='600 28px '+F;ctx.letterSpacing='6px';ctx.fillText('ECCLESIASTES 3:11',0,0);ctx.restore();
+  ctx.textAlign='center';ctx.font='600 78px '+F;ctx.letterSpacing='16px';ctx.fillText('NOEL & ELLONA',915,1113);
+  ctx.font='600 25px '+F;ctx.letterSpacing='5px';ctx.fillText('DECEMBER 17, 2026 |  FRANGELI HOUSE, BAGUIO CITY',915,1168);
+  ctx.letterSpacing='0px';
+  if(stk.complete&&stk.naturalWidth)ctx.drawImage(stk,1398,790,278,303);
+}
+function clamp(){
+  if(!img)return;const s=Math.max(PW/img.width,PH/img.height)*zoom;
+  const mx=Math.max(0,(img.width*s-PW)/2),my=Math.max(0,(img.height*s-PH)/2);
+  ox=Math.min(mx,Math.max(-mx,ox));oy=Math.min(my,Math.max(-my,oy));return s;
+}
+function draw(forExport){
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.beginPath();ctx.rect(PX,PY,PW,PH);ctx.clip();
+  if(img){const s=clamp();const w=img.width*s,h=img.height*s;ctx.drawImage(img,PX+(PW-w)/2+ox,PY+(PH-h)/2+oy,w,h)}
+  else{const g=ctx.createLinearGradient(0,PY,0,PY+PH);g.addColorStop(0,'#eef0f1');g.addColorStop(1,'#e2ddd3');ctx.fillStyle=g;ctx.fillRect(PX,PY,PW,PH);
+    ctx.fillStyle='#8a7d66';ctx.textAlign='center';ctx.font='600 54px "Cormorant Garamond",Georgia,serif';ctx.letterSpacing='4px';ctx.fillText('Add your photo',PX+PW/2,PY+PH/2);ctx.letterSpacing='0px'}
+  ctx.restore();
+  frame();
+}
+function load(file){
+  if(!file)return;const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{img=im;zoom=1;ox=oy=0;$('z').value=1;['z','reset','save'].forEach(i=>$(i).disabled=false);cv.classList.add('live');$('msg').textContent='Drag to reposition, use the slider to zoom.';draw();URL.revokeObjectURL(u)};
+  im.onerror=()=>{$('msg').textContent='Sorry, that photo could not be opened. Please try another.'};
+  im.src=u;
+}
+$('f').addEventListener('change',e=>load(e.target.files[0]));
+$('z').addEventListener('input',e=>{zoom=+e.target.value;draw()});
+$('reset').addEventListener('click',()=>{zoom=1;ox=oy=0;$('z').value=1;draw()});
+let drag=null;
+cv.addEventListener('pointerdown',e=>{if(!img)return;drag={x:e.clientX,y:e.clientY,ox,oy};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const k=W/cv.getBoundingClientRect().width;ox=drag.ox+(e.clientX-drag.x)*k;oy=drag.oy+(e.clientY-drag.y)*k;draw()});
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>drag=null));
+cv.addEventListener('wheel',e=>{if(!img)return;e.preventDefault();zoom=Math.min(3,Math.max(1,zoom-e.deltaY*.002));$('z').value=zoom;draw()},{passive:false});
+$('save').addEventListener('click',async()=>{
+  try{
+    const url=cv.toDataURL('image/png');$('out').src=url;$('result').style.display='block';
+    const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Noel-and-Ellona-keepsake.png';document.body.appendChild(a);a.click();a.remove();
+    $('msg').textContent='Your keepsake is saving. If nothing happens, press and hold the picture below.';
+    $('result').scrollIntoView({behavior:'smooth'});return;
+    $('msg').textContent='Your keepsake is ready below. Press and hold it to save.';
+    $('result').scrollIntoView({behavior:'smooth'});
+  }catch(e){$('msg').textContent='Something went wrong. Please try again.'}
+});
+draw();
+if(document.fonts){document.fonts.load('600 30px "Cormorant Garamond"').then(()=>document.fonts.ready).then(draw).catch(()=>{})}
+</script>
+</body>
+</html>
